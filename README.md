@@ -183,6 +183,17 @@ examples, so the pictures and the tests describe the same thing.
 
 ![Two voices, before with rests drawn over the notes, after with the rests moved down](docs/fork/images/rests-between-voices.png)
 
+### Tests only: the audio memory test no longer fails at random
+
+**What.** `HostedSynthRealTimeTests`, which checks that playback keeps no new memory
+while it renders, measures its own thread instead of the whole process.
+
+**Why.** Other tests run beside it, and their memory was counted too. In a full run it
+failed now and then although nothing was wrong.
+
+**How.** It counts allocations and frees through libmalloc's `malloc_logger` hook and
+first checks that the counter works. The library itself is not changed.
+
 ## Known limits
 
 - `engraver` is not passed on to the Android, Windows and web interfaces or to

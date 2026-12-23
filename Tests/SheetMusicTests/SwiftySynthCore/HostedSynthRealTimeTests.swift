@@ -5,13 +5,12 @@
     import SwiftySynth
     import Testing
 
-    /// The audio writer thread renders through `HostedSynth` every block; after warm-up that allocates nothing — the
+    /// The audio writer thread renders through `HostedSynth` every block; after warm-up that keeps no new memory — the
     /// lock, the playing sequence, the choke hook and the effects bus included.
     ///
-    /// Measured the way swiftysynth's own `RealTimeSafetyTests` measure: the process-global malloc zone before and
-    /// after a window of renders. Suites running beside this one land heap work in some windows, never in all of them,
-    /// while an allocation on the render path shows up in every window — so the test passes on the first window that
-    /// nets zero or less and fails only when every window allocated.
+    /// Measured on this thread alone (`ThreadHeap`), because the process-global malloc statistics also hold the heap
+    /// work of every suite running beside this one. Memory taken and given back within the measurement does not count:
+    /// an unoptimized build boxes values it iterates over, tens of thousands of times in a second of rendering.
     struct HostedSynthRealTimeTests {
         @Test func `rendering a playing sequence allocates nothing after warm-up`() throws {
             let synth = try #require(HostedSynth(sampleRate: 48000, voicing: .score))
@@ -39,26 +38,61 @@
             }
             renderBlocks(400)
 
-            func measureWindow() -> (blocks: Int, size: Int) {
-                var before = malloc_statistics_t()
-                malloc_zone_statistics(malloc_default_zone(), &before)
-                renderBlocks(200)
-                var after = malloc_statistics_t()
-                malloc_zone_statistics(malloc_default_zone(), &after)
-                return (
-                    Int(after.blocks_in_use) - Int(before.blocks_in_use),
-                    Int(after.size_in_use) - Int(before.size_in_use),
-                )
-            }
-            var windows: [(blocks: Int, size: Int)] = []
-            for _ in 0 ..< 8 {
-                let delta = measureWindow()
-                windows.append(delta)
-                if delta.blocks <= 0, delta.size <= 0 { break }
-                renderBlocks(50)
-            }
-            #expect(windows.contains { $0.blocks <= 0 && $0.size <= 0 }, "every window allocated: \(windows)")
+            // The control: a counter that sees nothing would pass the render below whatever it did.
+            var kept: UnsafeMutableRawPointer?
+            let control = try ThreadHeap.growth(of: { kept = malloc(64) })
+            free(kept)
+            #expect(control.blocks == 1 && control.bytes >= 64)
+
+            let rendering = try ThreadHeap.growth(of: { renderBlocks(2000) })
+            #expect(rendering.blocks <= 0 && rendering.bytes <= 0, "\(rendering)")
             #expect(sequence.currentTick > 0)
+        }
+    }
+
+    /// What one thread adds to the heap, through libmalloc's `malloc_logger`: the hook behind malloc stack logging,
+    /// called on the acting thread after every allocation and before every free.
+    private enum ThreadHeap {
+        struct Growth {
+            var blocks = 0
+            var bytes = 0
+        }
+
+        private typealias Logger = @convention(c) (UInt32, UInt, UInt, UInt, UInt, UInt32) -> Void
+
+        // Used inside the hook, which must not allocate: plain values with constant initializers.
+        private nonisolated(unsafe) static var thread: UInt = 0
+        private nonisolated(unsafe) static var growth = Growth()
+
+        private static func currentThread() -> UInt {
+            UInt(bitPattern: pthread_self())
+        }
+
+        /// What `body` leaves allocated on the calling thread. One measurement at a time: the hook is process-global.
+        static func growth(of body: () -> Void) throws -> Growth {
+            let symbol = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "malloc_logger"))
+            let hook = symbol.assumingMemoryBound(to: Logger?.self)
+            let previous = hook.pointee
+            growth = Growth()
+            thread = currentThread()
+            hook.pointee = { type, _, second, third, result, _ in
+                guard ThreadHeap.currentThread() == ThreadHeap.thread else { return }
+                switch type & 6 {
+                case 2: // allocation, returning `result`
+                    ThreadHeap.growth.blocks += 1
+                    ThreadHeap.growth.bytes += malloc_size(UnsafeRawPointer(bitPattern: result))
+                case 4: // free of `second`
+                    ThreadHeap.growth.blocks -= 1
+                    ThreadHeap.growth.bytes -= malloc_size(UnsafeRawPointer(bitPattern: second))
+                case 6: // reallocation to `third` bytes; the old size is gone, so all of the new one counts
+                    ThreadHeap.growth.bytes += Int(third)
+                default:
+                    break
+                }
+            }
+            body()
+            hook.pointee = previous
+            return growth
         }
     }
 #endif
