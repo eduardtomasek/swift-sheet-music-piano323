@@ -105,9 +105,13 @@ enum SkylineAutoplacePass {
         Category(kinds: [.marker, .jump], grouping: .individual),
     ]
 
-    /// `categories` in abcjs's order: the pedal line runs under the lyrics.
+
+
+    /// `categories` in abcjs's order: the pedal line runs under the lyrics and a staff's chord symbols share a row.
     private static let abcjsCategories: [Category] = {
-        var result = categories.filter { $0.kinds != [.pedal] }
+        var result = categories.filter { $0.kinds != [.pedal] }.map {
+            $0.kinds == [.harmony] ? Category(kinds: $0.kinds, grouping: .wholeStaff) : $0
+        }
         let afterLyrics = (result.firstIndex { $0.kinds.contains(.lyrics) } ?? result.endIndex - 1) + 1
         result.insert(Category(kinds: [.pedal], grouping: .wholeStaff), at: afterLyrics)
         return result
