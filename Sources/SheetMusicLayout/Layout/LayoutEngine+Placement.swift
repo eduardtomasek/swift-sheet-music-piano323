@@ -2481,6 +2481,7 @@ extension LayoutEngine {
                 }
             }
         }
+        if metrics.engraver == .abcjs { clearRestsOfOtherVoices(in: &out, sp: metrics.sp) }
         return MeasurePlacement(
             elements: out,
             invisibleElements: invisibleOut,

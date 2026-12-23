@@ -70,6 +70,7 @@ public enum EngraverStyle: Sendable, Equatable {
     /// - syllables stand further apart
     /// - no syllable reaches over the brace, and no hyphen sticks to a system's first one
     /// - a rehearsal mark stands over its measure's first note
+    /// - a rest moves clear of the other voices' notes
     case abcjs
 }
 
