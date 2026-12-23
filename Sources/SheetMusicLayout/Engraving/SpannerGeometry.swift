@@ -39,7 +39,7 @@ public enum SpannerGeometry {
     /// segment the skyline pushed down gets clipped by a system that
     /// never grew to hold it.
     ///
-    /// A wedge is `1.4 sp` tall (the aperture at its open end) and a
+    /// A wedge is as tall as `hairpin` draws it (`2 sp` at its open end, plus the stroke) and a
     /// pedal `1.5 sp` (the bracket plus its hook); every other kind is
     /// as tall as its label.
     public static func segmentThickness(
@@ -47,7 +47,7 @@ public enum SpannerGeometry {
     ) -> CGFloat {
         switch kind {
         case .hairpinOpen, .hairpinClose:
-            sp * 1.4
+            sp * (2 + strokeThicknessSp)
         case .hairpinLine:
             sp * hairpinLineLabelSizeSp
         case .volta:

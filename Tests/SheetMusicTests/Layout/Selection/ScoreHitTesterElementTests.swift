@@ -128,12 +128,14 @@ struct ScoreHitTesterElementTests {
         )
         let tester = ScoreHitTester(document: doc)
         let target = ScoreHitTarget.spanner(anchor: ElementHitFixtures.anchor, kind: .hairpin)
-        // System-local segment: x 80...180, y 80 ±7. System origins: (30,40), (30,340).
+        // System-local segment: x 80...180, y 80 ±10.75 (the wedge as drawn: 2 sp and its stroke).
+        // System origins: (30,40), (30,340).
         #expect(tester.hitTest(at: CGPoint(x: 160, y: 120)) == target)
         #expect(tester.hitTest(at: CGPoint(x: 160, y: 420)) == target)
         #expect(tester.itemID(at: CGPoint(x: 160, y: 420))
             == .element(.spanner(anchor: ElementHitFixtures.anchor, kind: .hairpin)))
-        #expect(try #require(tester.elementHitRect(for: target)) == CGRect(x: 110, y: 113, width: 100, height: 314))
+        let united = try #require(tester.elementHitRect(for: target))
+        #expect(united == CGRect(x: 110, y: 109.25, width: 100, height: 321.5))
         #expect(tester.hitTest(at: CGPoint(x: 160, y: 270)) == nil)
     }
 
