@@ -681,6 +681,7 @@ extension LayoutEngine {
         // only touches staves that already have a buffer entry, so a
         // segment inserted later into a staff without one would be
         // dropped silently.
+        if metrics.engraver == .abcjs { alignFingerings(in: &untranslated, metrics: metrics) }
         synthesizeLineSpanners(
             into: &untranslated,
             anchors: hidesStaves

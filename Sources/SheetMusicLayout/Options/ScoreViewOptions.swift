@@ -64,6 +64,7 @@ public enum EngraverStyle: Sendable, Equatable {
     /// MuseScore's: every mark as close to its own note as it fits.
     case museScore
     /// abcjs's, for sheets that must look like a web page it draws. It differs from `museScore` in this:
+    /// - a system's fingerings stand in one row on each side of the staff, and fermatas over them
     case abcjs
 }
 
