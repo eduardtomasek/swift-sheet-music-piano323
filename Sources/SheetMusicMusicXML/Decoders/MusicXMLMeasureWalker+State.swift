@@ -127,16 +127,14 @@ extension MusicXMLMeasureWalker {
             )
             // A grace note is not in the voice's elements yet, so the index below would name the chord before it;
             // glissandi from grace notes are not modelled.
+            glideTracker.slurs.consume(noteNode: child, at: nil)
             return
         }
         recordGlides(
-            child,
-            builder: state.builders[staffIdx],
-            staffIdx: staffIdx,
-            voice: voice,
-            measureIndex: state.measureIndex,
-            glideTracker: &glideTracker,
+            child, builder: state.builders[staffIdx], staffIdx: staffIdx, voice: voice,
+            measureIndex: state.measureIndex, glideTracker: &glideTracker,
         )
+        recordSlurs(child, staffIdx: staffIdx, voice: voice, state: state, glideTracker: &glideTracker)
     }
 
     /// Glissando / slide events on this note: record the chord's voice + index now (after append) so the post-walk

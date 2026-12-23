@@ -45,6 +45,8 @@ struct MusicXMLGlideTracker {
     private var pending: [Key: StartLocation] = [:]
     /// Resolved attachments accumulated for post-build mutation.
     private(set) var attachments: [StartLocation] = []
+    /// The part's slurs: paired across the same notes, and hung on their start chords in the same pass.
+    var slurs = MusicXMLSlurTracker()
 
     /// Walk a single note's `<notations>` for glissando/slide events,
     /// updating pending starts and producing attachments.

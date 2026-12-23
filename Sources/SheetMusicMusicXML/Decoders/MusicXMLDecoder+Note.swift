@@ -98,6 +98,7 @@ enum MusicXMLNoteDecoder {
             headType: headType(noteheadValue: node.first("notehead")?.text),
             parentheses: parentheses,
             userVelocity: decodeUserVelocity(node),
+            fingerings: decodeFingerings(node),
         )
 
         if let grace = decodeGrace(node, note: note, duration: duration, isChord: isChord) { return grace }
@@ -115,6 +116,13 @@ enum MusicXMLNoteDecoder {
         )
         _ = existingVoiceElements // reserved for future use (e.g. tie backrefs)
         return .new(prefix + [.chord(chord)] + suffix)
+    }
+
+    /// The note's `<technical><fingering>` marks, in document order; an empty one is dropped.
+    private static func decodeFingerings(_ node: XMLTreeNode) -> [Fingering] {
+        node.all("notations").flatMap { $0.all("technical") }.flatMap { $0.all("fingering") }
+            .filter { !$0.text.isEmpty }
+            .map { Fingering(text: $0.text) }
     }
 
     /// The written pitch of a sounding `<pitch>` under an octave shift (`xmlSetPitch`, `P2:290-310`): `midi + 12 ×

@@ -107,7 +107,7 @@ enum MusicXMLMeasureWalker {
         }
         // The markers and jumps settle into their bars by the recorded lengths (the clock `partTick` sums).
         repeats.apply(measureLengths: lengths.lengths, to: &perStaffMeasures[0])
-        var withGlides = applyGlides(attachments: glideTracker.attachments, measures: perStaffMeasures)
+        var withGlides = applyNoteLines(glideTracker, to: perStaffMeasures)
         // The delayed ottava stops move to the notes they waited for, or to the part's end (`P2:2297-2304`).
         directionEvents = delayedOttavas.finished(directionEvents, measureLengths: lengths.lengths, partEnd: partTick)
         // Spanner starts and stops pair part-wide once the part is walked, and the inferred lines close at their ends
@@ -161,6 +161,13 @@ enum MusicXMLMeasureWalker {
             measure.voices[attach.voiceIndex] = voice
             result[attach.staffIndex][attach.measureIndex] = measure
         }
+        return result
+    }
+
+    /// The part's paired glissandi and slurs, each on the chord it starts on.
+    private static func applyNoteLines(_ tracker: MusicXMLGlideTracker, to measures: [[Measure]]) -> [[Measure]] {
+        var result = applyGlides(attachments: tracker.attachments, measures: measures)
+        applySlurs(tracker.slurs.attachments, to: &result)
         return result
     }
 
