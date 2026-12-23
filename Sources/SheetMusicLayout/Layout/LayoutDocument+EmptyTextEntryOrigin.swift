@@ -42,8 +42,10 @@ extension LayoutDocument {
             let index = kind == .systemText || kind == .rehearsalMark ? 0 : anchorStaff
             guard system.staffOrigins.indices.contains(index) else { continue }
             let padding = kind == .rehearsalMark ? RehearsalMarkFrame.paddingSp(sp: system.sp) : 0
+            // Where the engraving puts the mark: over the first note in abcjs style, else at the head of the bar.
+            let firstNoteX = metrics.engraver == .abcjs ? measure.tickColumns[0] : nil
             let x = kind == .rehearsalMark
-                ? system.origin.x + measure.origin.x + system.sp * 0.5 + padding
+                ? system.origin.x + measure.origin.x + (firstNoteX ?? system.sp * 0.5) + padding
                 : timedOrigin.x
             let point = LayoutEngine.placedTextOrigin(
                 text: "", role: role, properties: elementProperties, style: placementStyle, x: x,

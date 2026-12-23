@@ -2454,7 +2454,7 @@ extension LayoutEngine {
                 if ic.visible { out.append(element) } else { invisibleOut.append(element) }
             case let .rehearsalMark(rm):
                 guard rm.visible || options.showsInvisibleElements else { break }
-                let originX = metrics.sp * 0.5
+                let originX = (metrics.engraver == .abcjs ? tickColumns[0] : nil) ?? metrics.sp * 0.5
                 let side = textPlacementStyle.side(for: .rehearsalMark, element: rm.elementProperties)
                 let rich = rm.richText.map {
                     LayoutRichText($0, style: .rehearsalMark, overrides: rm.properties, metrics: metrics)
