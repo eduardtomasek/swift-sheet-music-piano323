@@ -114,7 +114,7 @@ extension LayoutEngine {
         // same (measure, staff) twice; memoize per system.
         var extentCache: [ExtentKey: [LayoutMeasure.DynamicExtent]] = [:]
 
-        for anchor in anchors {
+        for anchor in metrics.engraver == .abcjs ? anchors.map(joiningNextPedal) : anchors {
             let kind = layoutKind(
                 anchor: anchor, ottavaNumbersOnly: ottavaNumbersOnly,
             )
@@ -212,7 +212,7 @@ extension LayoutEngine {
         cache: inout [ExtentKey: [LayoutMeasure.DynamicExtent]],
     ) -> (from: CGFloat, to: CGFloat) {
         // Mirrors `attachSpanners`: a continued edge uses the system margin rather than a measure column.
-        let continuationInset = metrics.sp * 2
+        let cut = continuationEdges(of: anchor, in: untranslated, at: xOffsets, width: systemWidth, metrics: metrics)
         let start = geometry(
             untranslated[startLocal], originX: xOffsets[startLocal],
             staffIndex: anchor.startStaff, metrics: metrics, cache: &cache,
@@ -222,7 +222,7 @@ extension LayoutEngine {
             staffIndex: anchor.endStaff, metrics: metrics, cache: &cache,
         )
         let from = clip.continuesLeft
-            ? continuationInset
+            ? cut.left
             : snappedHairpinStartX(
                 startX(
                     anchor: anchor, measure: start, metrics: metrics,
@@ -230,7 +230,7 @@ extension LayoutEngine {
                 anchor: anchor, measure: start, metrics: metrics,
             )
         let to = clip.continuesRight
-            ? systemWidth - continuationInset
+            ? cut.right
             : snappedHairpinEndX(
                 endX(anchor: anchor, measure: end, metrics: metrics),
                 anchor: anchor, measure: end, metrics: metrics,

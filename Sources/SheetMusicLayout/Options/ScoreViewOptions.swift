@@ -65,6 +65,7 @@ public enum EngraverStyle: Sendable, Equatable {
     case museScore
     /// abcjs's, for sheets that must look like a web page it draws. It differs from `museScore` in this:
     /// - a system's fingerings stand in one row on each side of the staff, and fermatas over them
+    /// - a pedal line runs under the lyrics, and unbroken over a bar line where the pedal changes on it
     case abcjs
 }
 

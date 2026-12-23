@@ -37,12 +37,12 @@ extension LayoutEngine {
         let startMeasure: Int
         let startTick: Int
         var endStaff: Int
-        let endMeasure: Int
+        var endMeasure: Int
         /// Tick at which the spanner ends, in the END measure's local
         /// tick frame (0 = start of `endMeasure`). Computed from
         /// `nextFractionsOffset`; falls back to 0 (end-of-measure
         /// anchor) when the spanner stops at a measure boundary.
-        let endTick: Int
+        var endTick: Int
         let voltaEndings: [Int]
         /// Vibrato subtype. Meaningful only when `kind == .vibrato`.
         let vibratoType: VibratoType?
@@ -455,6 +455,9 @@ extension LayoutEngine {
         measure: SpannerMeasureGeometry,
         metrics: StaffMetrics,
     ) -> CGFloat {
+        if anchor.endTick < 0 {
+            return max(measure.originX + (measure.tickColumns[0] ?? 0), measure.originX + metrics.sp * 2)
+        }
         if anchor.endTick > 0,
            let local = measure.tickColumns[anchor.endTick]
         {

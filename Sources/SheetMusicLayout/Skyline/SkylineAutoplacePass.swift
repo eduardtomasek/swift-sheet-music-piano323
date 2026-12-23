@@ -105,6 +105,14 @@ enum SkylineAutoplacePass {
         Category(kinds: [.marker, .jump], grouping: .individual),
     ]
 
+    /// `categories` in abcjs's order: the pedal line runs under the lyrics.
+    private static let abcjsCategories: [Category] = {
+        var result = categories.filter { $0.kinds != [.pedal] }
+        let afterLyrics = (result.firstIndex { $0.kinds.contains(.lyrics) } ?? result.endIndex - 1) + 1
+        result.insert(Category(kinds: [.pedal], grouping: .wholeStaff), at: afterLyrics)
+        return result
+    }()
+
     /// Autoplace one staff of one system in place.
     ///
     /// - Parameters:
@@ -178,7 +186,7 @@ enum SkylineAutoplacePass {
         //    moving an element only changes its Y, and reading them again per category walked the whole staff
         //    once for each of them.
         let candidates = autoplaceCandidates(in: measures)
-        for category in categories {
+        for category in metrics.engraver == .abcjs ? abcjsCategories : categories {
             let addresses = collect(
                 kinds: category.kinds, from: candidates,
             )
