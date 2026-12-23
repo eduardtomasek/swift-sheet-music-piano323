@@ -211,6 +211,12 @@ swift test
 
 After such a merge, update the version named at the top of this file.
 
+The original's GitHub Actions workflows and Dependabot settings are removed, so that
+the fork never publishes the original's Android package or runs its nightly jobs.
+Checks are run by hand: `swift test` and `swiftlint lint --strict --quiet`. Some of the
+original's documents still mention the workflows. If a merge brings files in
+`.github/workflows` or `.github/dependabot.yml` back, delete them again.
+
 ## License
 
 MIT, as the original. The original copyright notice in [LICENSE](LICENSE) stays in
