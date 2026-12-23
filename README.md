@@ -48,7 +48,8 @@ Each change is one commit. In the pictures, *Before* is drawn by the commit just
 before the change and *After* by the change itself, both with the same options
 (`engraver: .abcjs`), so a picture shows that change and nothing else. Only the
 picture of change 2 compares two settings instead. The music is in
-[docs/fork/examples](docs/fork/examples).
+[docs/fork/examples](docs/fork/examples). The tests of changes 5, 6, 7, 9 and 11 read the same
+examples, so the pictures and the tests describe the same thing.
 
 ## The changes
 
@@ -106,7 +107,7 @@ picture of change 2 compares two settings instead. The music is in
 
 **Why.** In MuseScore's style each number stands close to its own note, so the numbers jump up and down and may touch a stem. In a row they read like a line of text.
 
-**How.** After a line is laid out, `alignFingerings` finds the outermost fingering, stem and articulation on each side of the staff and moves the row past them. A chord's numbers move together, and a fermata moves above them.
+**How.** After a line is laid out, `alignFingerings` finds the outermost fingering, stem and articulation on each side of the staff and moves the row past them. A chord's numbers move together, and a fermata moves above them. Covered by `EngraverStyleLayoutTests`.
 
 ![Notes of various heights, before with uneven fingerings touching stems, after with all in one row](docs/fork/images/fingerings-in-a-row.png)
 
@@ -118,7 +119,7 @@ picture of change 2 compares two settings instead. The music is in
 
 **Why.** Between the notes and the words the line separates a syllable from its note. The gap at the bar line looks as if the pedal were up, although it only changes on the next note.
 
-**How.** Pedals are placed after lyrics instead of before them. A pedal that ends on a bar line with a change is drawn on to the first note of the next bar. A line cut by a line break runs to the edge of its last bar.
+**How.** Pedals are placed after lyrics instead of before them. A pedal that ends on a bar line with a change is drawn on to the first note of the next bar. A line cut by a line break runs to the edge of its last bar. Covered by `EngraverStyleLayoutTests`.
 
 ![Three bars with lyrics, before with three separate pedal brackets above the words, after with one line below them](docs/fork/images/pedal-line.png)
 
@@ -130,7 +131,7 @@ picture of change 2 compares two settings instead. The music is in
 
 **Why.** The original lifts only the symbols that would hit a high note, so a line of chords is uneven.
 
-**How.** The symbols of a staff are lifted as one group, by as much as the highest one needs. In the picture the symbols are added in code, because the MusicXML import skips `<harmony>`, here as in the original.
+**How.** The symbols of a staff are lifted as one group, by as much as the highest one needs. In the picture the symbols are added in code, because the MusicXML import skips `<harmony>`, here as in the original. Covered by `EngraverStyleLayoutTests`.
 
 ![Chord symbols C, Am, F, G7, C, before at different heights, after in one row](docs/fork/images/chord-symbols.png)
 
@@ -154,7 +155,7 @@ picture of change 2 compares two settings instead. The music is in
 
 **Why.** A long word is centered under its note, and the first note of a line stands close to the brace. The carried-over hyphen was squeezed against the word.
 
-**How.** `keepLyricsOffBrace` moves the word as far as the next word leaves room, together with its hyphens and the line that shows a held syllable.
+**How.** `keepLyricsOffBrace` moves the word as far as the next word leaves room, together with its hyphens and the line that shows a held syllable. Covered by `EngraverStyleLayoutTests`.
 
 ![Three lines, before with a hyphen stuck to the word der and the word strengthened over the brace, after with neither](docs/fork/images/lyrics-at-the-brace.png)
 
@@ -178,7 +179,7 @@ picture of change 2 compares two settings instead. The music is in
 
 **Why.** The original keeps rests at a fixed height for each voice, where they can land on top of a note.
 
-**How.** `clearRestsOfOtherVoices` moves the rest up or down by whole staff spaces, depending on its voice, until it is 1.8 spaces from the nearest note. A quarter rest is tall enough that it may still just touch a note, as the first rest in the picture does.
+**How.** `clearRestsOfOtherVoices` moves the rest up or down by whole staff spaces, depending on its voice, until it is 1.8 spaces from the nearest note. A quarter rest is tall enough that it may still just touch a note, as the first rest in the picture does. Covered by `EngraverStyleLayoutTests`.
 
 ![Two voices, before with rests drawn over the notes, after with the rests moved down](docs/fork/images/rests-between-voices.png)
 
@@ -187,8 +188,6 @@ picture of change 2 compares two settings instead. The music is in
 - `engraver` is not passed on to the Android, Windows and web interfaces or to
   `SheetMusicPages`. They always use MuseScore's conventions, and show measure numbers
   at line starts even when `.hidden` is asked for.
-- Changes 5, 6, 7, 9 and 11 have no tests of their own yet. They were checked on
-  601 pieces from the Piano 323 website.
 - The fork has only been built and tested on macOS. iOS, Android, Windows and
   WebAssembly are untested.
 
