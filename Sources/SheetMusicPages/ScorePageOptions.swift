@@ -264,7 +264,7 @@ extension ScorePageOptions {
     /// `LayoutOptionsWire.measureNumberPolicy` read backwards. An interval below 1 is 1, as the policy reads it.
     private static func measureNumberInterval(_ policy: MeasureNumberPolicy) -> Int32 {
         switch policy {
-        case .systemStart: 0
+        case .systemStart, .hidden: 0
         case let .interval(every): Int32(clamping: max(1, every))
         }
     }

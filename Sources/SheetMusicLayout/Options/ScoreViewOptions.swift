@@ -93,6 +93,9 @@ public enum MeasureNumberPolicy: Sendable, Equatable {
     /// `.interval(every: 1)` labels every measure; use `.everyMeasure`.
     case interval(every: Int)
 
+    /// No labels at all.
+    case hidden
+
     /// A label above every measure.
     public static let everyMeasure = MeasureNumberPolicy.interval(every: 1)
 
@@ -101,9 +104,10 @@ public enum MeasureNumberPolicy: Sendable, Equatable {
     /// `isSystemStart` wins under every policy, so the caller does not
     /// have to special-case the head of a system.
     public func drawsLabel(displayedNumber: Int, isSystemStart: Bool) -> Bool {
+        if self == .hidden { return false }
         if isSystemStart { return true }
         switch self {
-        case .systemStart:
+        case .systemStart, .hidden:
             return false
         case let .interval(every):
             return displayedNumber.isMultiple(of: max(1, every))
