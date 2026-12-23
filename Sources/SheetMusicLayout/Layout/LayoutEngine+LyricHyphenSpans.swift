@@ -195,7 +195,9 @@ extension LayoutEngine {
         into dashes: inout [LayoutElement],
     ) {
         guard let first = syllables.first, let last = syllables.last else { return }
+        // abcjs style leaves the arriving half out where it has no room of its own: it would stick to the syllable.
         if first.syllabic == .middle || first.syllabic == .end,
+           metrics.engraver != .abcjs || leftEdge(of: first, metrics: metrics) - leadingStartX >= metrics.sp,
            let previous = connectingNeighbour(
                of: first, direction: .backward, score: score, staffIdx: staffIdx,
            )

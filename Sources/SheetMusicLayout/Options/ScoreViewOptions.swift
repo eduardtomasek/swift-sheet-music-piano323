@@ -68,6 +68,7 @@ public enum EngraverStyle: Sendable, Equatable {
     /// - a pedal line runs under the lyrics, and unbroken over a bar line where the pedal changes on it
     /// - a staff's chord symbols share one row per system
     /// - syllables stand further apart
+    /// - no syllable reaches over the brace, and no hyphen sticks to a system's first one
     case abcjs
 }
 

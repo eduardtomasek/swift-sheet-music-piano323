@@ -666,6 +666,7 @@ extension LayoutEngine {
         // the same rules as a within-measure one). See
         // `LayoutEngine+LyricHyphenSpans`.
         if context.options.lyricsVisible {
+            if metrics.engraver == .abcjs { keepLyricsOffBrace(in: &untranslated, metrics: metrics) }
             emitCrossMeasureLyricHyphens(
                 into: &untranslated,
                 staffCount: staves.count,
