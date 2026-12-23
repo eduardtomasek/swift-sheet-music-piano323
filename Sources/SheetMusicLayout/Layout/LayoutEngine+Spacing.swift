@@ -1499,8 +1499,8 @@ extension LayoutEngine {
     ) -> CGFloat {
         guard currentWidth > 0, nextWidth > 0 else { return 0 }
         let inter: CGFloat = dashed
-            ? metrics.sp * 0.5 * metrics.lyricsScale
-            : metrics.sp * 0.25 * metrics.lyricsScale
+            ? metrics.sp * (metrics.engraver == .abcjs ? 1.3 : 0.5) * metrics.lyricsScale
+            : metrics.sp * (metrics.engraver == .abcjs ? 0.6 : 0.25) * metrics.lyricsScale
         return currentWidth / 2 + inter + nextWidth / 2
     }
 

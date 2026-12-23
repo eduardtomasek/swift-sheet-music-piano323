@@ -67,6 +67,7 @@ public enum EngraverStyle: Sendable, Equatable {
     /// - a system's fingerings stand in one row on each side of the staff, and fermatas over them
     /// - a pedal line runs under the lyrics, and unbroken over a bar line where the pedal changes on it
     /// - a staff's chord symbols share one row per system
+    /// - syllables stand further apart
     case abcjs
 }
 
