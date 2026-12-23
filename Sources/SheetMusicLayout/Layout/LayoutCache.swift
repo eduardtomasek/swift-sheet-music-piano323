@@ -76,6 +76,8 @@ public final class LayoutCache: @unchecked Sendable {
         /// The host's lyric size multiplier. Lyric widths feed `minWidth` and `tickAggregate`, so a change has to
         /// invalidate the entry.
         let lyricsScale: CGFloat
+        /// Whose placement conventions the entry was built for: they move syllables, marks and rests.
+        let engraver: EngraverStyle
         /// The score's chord-symbol case style. The case a root or bass is drawn in changes the width of every
         /// chord symbol in the measure, so both `minWidth` and `tickAggregate` move with it.
         let chordSymbolCase: ChordSymbolCaseStyle
@@ -132,6 +134,7 @@ public final class LayoutCache: @unchecked Sendable {
                 && division == inputs.division && spacing == inputs.spacing
                 && graceNoteMag == inputs.graceNoteMag
                 && lyricsScale == inputs.lyricsScale
+                && engraver == inputs.engraver
                 && chordSymbolCase == inputs.chordSymbolCase
                 && measures == inputs.measures
                 && measureDuration == inputs.measureDuration
@@ -357,6 +360,8 @@ public final class LayoutCache: @unchecked Sendable {
         /// The host's lyric size multiplier (`StaffMetrics.lyricsScale`): it sizes every lyric this measure emits, so
         /// a cached placement would keep serving the old size.
         let lyricsScale: CGFloat
+        /// Whose placement conventions the entry was built for: they move syllables, marks and rests.
+        let engraver: EngraverStyle
         /// Prevailing time-signature duration for this measure, derived
         /// from the full staff measure list via
         /// `[Measure].effectiveMeasureDurations()`. Used to resolve any

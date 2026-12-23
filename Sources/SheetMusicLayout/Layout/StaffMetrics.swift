@@ -16,6 +16,9 @@ public struct StaffMetrics: Sendable, Equatable {
     /// Multiplier on every lyric size, from `ScoreViewOptions.lyricsScale` (sanitized by
     /// `LayoutEngine.layoutMetrics(for:)`). Not an init parameter: reconstruction sites that rebuild metrics keep `1`.
     public var lyricsScale: CGFloat = 1
+    /// Whose placement conventions to follow, from `ScoreViewOptions.engraver`. Not an init parameter, like
+    /// `lyricsScale`.
+    public var engraver: EngraverStyle = .museScore
 
     /// Creates point-based metrics for a staff and its engraving spacing.
     ///

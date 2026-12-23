@@ -39,6 +39,7 @@
                     minStaffGap: 1.25,
                     systemVerticalPadding: 2,
                 ),
+                engraver: .abcjs,
             )
             // Not initializer parameters: set on the value.
             options.hidesEmptyStaves = false

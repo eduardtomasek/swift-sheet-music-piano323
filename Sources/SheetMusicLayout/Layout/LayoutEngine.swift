@@ -29,6 +29,7 @@ public enum LayoutEngine {
     static func layoutMetrics(for options: ScoreViewOptions) -> StaffMetrics {
         var metrics = StaffMetrics(staffSize: options.staffSize, spacing: options.spacing)
         metrics.lyricsScale = options.layoutLyricsScale
+        metrics.engraver = options.engraver
         return metrics
     }
 

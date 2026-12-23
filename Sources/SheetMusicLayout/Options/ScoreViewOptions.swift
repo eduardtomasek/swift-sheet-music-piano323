@@ -59,6 +59,14 @@ public enum MultiMeasureRestPolicy: Sendable, Equatable {
     case collapse(minimumMeasures: Int)
 }
 
+/// The program whose placement conventions the engraving follows where the two differ.
+public enum EngraverStyle: Sendable, Equatable {
+    /// MuseScore's: every mark as close to its own note as it fits.
+    case museScore
+    /// abcjs's, for sheets that must look like a web page it draws. It differs from `museScore` in this:
+    case abcjs
+}
+
 /// How often a measure-number label is engraved above the staff.
 ///
 /// MuseScore splits this across three style values —
@@ -191,6 +199,9 @@ public struct ScoreViewOptions: Sendable, Equatable {
     /// A value that is not finite or not positive reads as `1`. Default: `1` (behavior from before this option
     /// existed).
     public var lyricsScale: CGFloat
+    /// Whose placement conventions the engraving follows. Default: `.museScore` (behavior from before this option
+    /// existed).
+    public var engraver: EngraverStyle
     /// Pins the width the vertical (wrapping) layout wraps to,
     /// instead of following the view's container.
     ///
@@ -273,6 +284,7 @@ public struct ScoreViewOptions: Sendable, Equatable {
         lyricsScale: CGFloat = 1,
         fixedLayoutWidth: CGFloat? = nil,
         spacing: EngravingSpacing = .standard,
+        engraver: EngraverStyle = .museScore,
     ) {
         self.staffSize = staffSize
         self.systemGap = systemGap
@@ -289,5 +301,6 @@ public struct ScoreViewOptions: Sendable, Equatable {
         self.lyricsScale = lyricsScale
         self.fixedLayoutWidth = fixedLayoutWidth
         self.spacing = spacing
+        self.engraver = engraver
     }
 }
