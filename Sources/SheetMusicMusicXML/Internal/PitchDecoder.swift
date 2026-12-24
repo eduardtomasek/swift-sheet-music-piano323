@@ -41,6 +41,11 @@ enum PitchDecoder {
         return (midi, tpc)
     }
 
+    /// The tonal pitch class of an unaltered `step`, or `nil` for one that is no note name.
+    static func naturalTpc(_ step: String) -> Int? {
+        stepTpc[step]
+    }
+
     /// Decode a MusicXML `<unpitched>` block (`<display-step>` + `<display-octave>`)
     /// into a MIDI pitch number. Used for percussion notation where the staff
     /// position is purely visual; the actual drum sound is normally selected

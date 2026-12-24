@@ -250,6 +250,9 @@ enum MusicXMLMeasureWalker {
             case "direction":
                 decodeDirectionChild(child, state: &state, divisions: divisions)
 
+            case "harmony":
+                decodeHarmonyChild(child, state: &state, divisions: divisions)
+
             case "backup", "forward":
                 moveClock(child, state: &state, divisions: divisions)
 

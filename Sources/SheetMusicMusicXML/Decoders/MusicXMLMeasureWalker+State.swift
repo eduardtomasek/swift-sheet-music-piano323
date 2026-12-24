@@ -200,6 +200,19 @@ extension MusicXMLMeasureWalker {
         state.tempoElements += output.tempoElements
     }
 
+    /// One `<harmony>`: a chord symbol at the clock plus its `<offset>`, on its `<staff>`.
+    static func decodeHarmonyChild(
+        _ child: XMLTreeNode, state: inout MusicXMLMeasureState, divisions: DivisionsContext,
+    ) {
+        guard let harmony = MusicXMLHarmonyDecoder.decode(child) else { return }
+        let offset = child.first("offset").flatMap { Int($0.text) }.map { divisions.fractionOfWhole($0) } ?? .zeroTick
+        let tick = state.clock.now + offset
+        state.directionEvents.append(MusicXMLDirectionEvent(
+            measure: state.measureIndex, staff: noteStaffIndex(child, staffCount: state.staffCount),
+            tick: tick.precedes(.zeroTick) ? .zeroTick : tick, payload: .voice(.harmony(harmony)),
+        ))
+    }
+
     /// A Sibelius ottava stop among a direction's events waits for the next note (`P2:3788-3794`): numbered by its
     /// place in the part's events, at the clock where it was read.
     private static func delayOttavaStops(
