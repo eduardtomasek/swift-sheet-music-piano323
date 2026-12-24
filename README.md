@@ -37,8 +37,10 @@ No abcjs code is included. The changes reproduce how its output looks.
 | 9 | [Lyrics stay off the brace](#9-lyrics-stay-off-the-brace) | `.abcjs` |
 | 10 | [Rehearsal mark over the first note](#10-rehearsal-mark-over-the-first-note) | `.abcjs` |
 | 11 | [Rests move clear of the other voice](#11-rests-move-clear-of-the-other-voice) | `.abcjs` |
+| 12 | [Chord symbols from MusicXML](#12-chord-symbols-from-musicxml) | **always** |
+| 13 | [Text like on the website](#13-text-like-on-the-website) | `.abcjs` |
 
-With default options only changes 3 and 4 have any effect. To turn on the rest:
+With default options only changes 3, 4 and 12 have any effect. To turn on the rest:
 
 ```swift
 let options = ScoreViewOptions(measureNumbers: .hidden, engraver: .abcjs)
@@ -48,7 +50,7 @@ Each change is one commit. In the pictures, *Before* is drawn by the commit just
 before the change and *After* by the change itself, both with the same options
 (`engraver: .abcjs`), so a picture shows that change and nothing else. Only the
 picture of change 2 compares two settings instead. The music is in
-[docs/fork/examples](docs/fork/examples). The tests of changes 5, 6, 7, 9 and 11 read the same
+[docs/fork/examples](docs/fork/examples). The tests of changes 5, 6, 7, 9, 11 and 13 read the same
 examples, so the pictures and the tests describe the same thing.
 
 ## The changes
@@ -61,7 +63,7 @@ examples, so the pictures and the tests describe the same thing.
 
 **Why.** The two programs disagree on where some marks belong, and neither is wrong. Changing the layout outright would have broken it for everyone who wants MuseScore's look, and the original's tests that pin that look.
 
-**How.** The option travels inside `StaffMetrics`, which every layout pass already receives, and is part of the layout cache keys, so switching it never serves an old layout. The abcjs code lives in its own `LayoutEngine+Abcjs….swift` files where possible, to keep merging new versions of the original easy. On its own this commit changes no output; changes 5 to 11 use it.
+**How.** The option travels inside `StaffMetrics`, which every layout pass already receives, and is part of the layout cache keys, so switching it never serves an old layout. The abcjs code lives in its own `LayoutEngine+Abcjs….swift` files where possible, to keep merging new versions of the original easy. On its own this commit changes no output; changes 5 to 11 and 13 use it.
 
 ### 2. Measure numbers can be hidden
 
@@ -131,7 +133,7 @@ examples, so the pictures and the tests describe the same thing.
 
 **Why.** The original lifts only the symbols that would hit a high note, so a line of chords is uneven.
 
-**How.** The symbols of a staff are lifted as one group, by as much as the highest one needs. In the picture the symbols are added in code, because the MusicXML import skips `<harmony>`, here as in the original. Covered by `EngraverStyleLayoutTests`.
+**How.** The symbols of a staff are lifted as one group, by as much as the highest one needs. In the picture the symbols are added in code, because the MusicXML import skipped `<harmony>` before change 12. Covered by `EngraverStyleLayoutTests`.
 
 ![Chord symbols C, Am, F, G7, C, before at different heights, after in one row](docs/fork/images/chord-symbols.png)
 
@@ -182,6 +184,28 @@ examples, so the pictures and the tests describe the same thing.
 **How.** `clearRestsOfOtherVoices` moves the rest up or down by whole staff spaces, depending on its voice, until it is 1.8 spaces from the nearest note. A quarter rest is tall enough that it may still just touch a note, as the first rest in the picture does. Covered by `EngraverStyleLayoutTests`.
 
 ![Two voices, before with rests drawn over the notes, after with the rests moved down](docs/fork/images/rests-between-voices.png)
+
+### 12. Chord symbols from MusicXML
+
+*Always on · commit `06bfa2f6`*
+
+**What.** The MusicXML import now reads `<harmony>`: root, kind, added or altered degrees and bass.
+
+**Why.** The original can draw chord symbols, but its MusicXML import skipped them.
+
+**How.** `MusicXMLHarmonyDecoder` builds the symbol and it is placed at the clock plus `<offset>`, the same way as directions. The kind's own text wins over the built-in suffix, and an unknown kind without a text shows its root alone. Hidden symbols and symbols without a root are left out. Covered by `MusicXMLHarmonyTests`.
+
+### 13. Text like on the website
+
+*Only with `engraver: .abcjs` · commit `bd448fe3`*
+
+**What.** Fingerings, chord symbols and words over the staff are set in Helvetica, lyrics, tempo and rehearsal marks in Times New Roman. "rit." is a plain word without a dashed line.
+
+**Why.** These are abcjs's default fonts. Apple systems already have both, so an app does not need to bundle MuseScore's font Edwin.
+
+**How.** `settingAbcjsText` fills in the font before the layout starts, only where the score does not set its own. A gradual tempo change keeps its label and loses its line. Covered by `EngraverStyleLayoutTests`.
+
+![A line of music, before with bold serif text and a dashed line after rit., after with lighter text and no line](docs/fork/images/text-like-the-website.png)
 
 ### Tests only: the audio memory test no longer fails at random
 
