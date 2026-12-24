@@ -187,7 +187,7 @@ examples, so the pictures and the tests describe the same thing.
 
 ### 12. Chord symbols from MusicXML
 
-*Always on · commit `06bfa2f6`*
+*Always on · commit `bd448fe3`*
 
 **What.** The MusicXML import now reads `<harmony>`: root, kind, added or altered degrees and bass.
 
@@ -197,7 +197,7 @@ examples, so the pictures and the tests describe the same thing.
 
 ### 13. Text like on the website
 
-*Only with `engraver: .abcjs` · commit `bd448fe3`*
+*Only with `engraver: .abcjs` · commit `06bfa2f6`*
 
 **What.** Fingerings, chord symbols and words over the staff are set in Helvetica, lyrics, tempo and rehearsal marks in Times New Roman. "rit." is a plain word without a dashed line.
 
