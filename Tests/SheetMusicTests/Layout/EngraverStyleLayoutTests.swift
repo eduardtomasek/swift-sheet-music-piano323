@@ -21,6 +21,8 @@ struct EngraverStyleLayoutTests {
     }
 
     private static let sp: CGFloat = 8
+    /// Set on a text, it keeps the two styles from differing in the face too.
+    private static let oneFace = TextProperties(face: "Edwin", size: 10, style: [])
 
     /// The example's score, with `replacing` applied to its MusicXML first.
     private static func score(_ example: String, replacing: [(String, String)] = []) throws -> Score {
@@ -198,13 +200,13 @@ struct EngraverStyleLayoutTests {
     @Test("chord symbols stand in one row")
     func chordSymbolsInOneRow() throws {
         var score = try Self.score("chord-symbols")
-        // The MusicXML import skips `<harmony>`.
+        // The same symbol in the same face over every note: only the height is under test.
         Self.editStaff(of: &score) { staff in
             for m in staff.measures.indices {
                 let voice = staff.measures[m].voices[0]
                 let elements = voice.elements.flatMap { element -> [VoiceElement] in
                     guard case .chord = element else { return [element] }
-                    return [.harmony(Harmony(name: "C", play: false)), element]
+                    return [.harmony(Harmony(name: "C", play: false, properties: Self.oneFace)), element]
                 }
                 staff.measures[m].voices[0] = Voice(elements: elements, tuplets: voice.tuplets)
             }
@@ -221,6 +223,63 @@ struct EngraverStyleLayoutTests {
         #expect(Self.spread(museScore) > 1)
         // As high as the highest one needs, no higher.
         #expect(try abs(#require(abcjs.first) - #require(museScore.min())) < 0.001)
+    }
+
+    // MARK: - Text faces and "rit."
+
+    @Test("texts take abcjs's faces, unless they name their own")
+    func textFaces() throws {
+        func faces(_ score: Score, _ engraver: EngraverStyle) throws -> [String: String] {
+            var result: [String: String] = [:]
+            for item in try Self.placed(#require(Self.systems(score, engraver).first)) {
+                switch item.element {
+                case let .staffText(_, _, _, .fingering, _, _, properties, _, _):
+                    result["finger"] = properties.face ?? "default"
+                case let .rehearsalMark(_, _, _, _, _, _, properties, _):
+                    result["mark"] = properties.face ?? "default"
+                default: break
+                }
+            }
+            return result
+        }
+        var score = try Self.score("text-like-the-website")
+        #expect(try faces(score, .abcjs) == ["finger": "Helvetica", "mark": "Times New Roman"])
+        #expect(try faces(score, .museScore) == ["finger": "default", "mark": "default"])
+        for m in score.systemMeasures.indices {
+            score.systemMeasures.updateValue(at: m) { measure in
+                for e in measure.elements.indices {
+                    measure.elements.updateValue(at: e) {
+                        guard case var .rehearsalMark(mark) = $0.element else { return }
+                        mark.properties.face = "Georgia"
+                        $0.element = .rehearsalMark(mark)
+                    }
+                }
+            }
+        }
+        #expect(try faces(score, .abcjs)["mark"] == "Georgia")
+    }
+
+    @Test("rit. is a word without a line")
+    func ritardando() throws {
+        let score = try Self.score("text-like-the-website")
+        func lines(_ engraver: EngraverStyle, width: CGFloat) -> [(length: CGFloat, hasText: Bool)] {
+            Self.systems(score, engraver, width: width).flatMap { system in
+                (Self.placed(system).map(\.element) + system.spanners).compactMap { element in
+                    guard case let .spannerSegment(.gradualTempoChange, from, to, _, _, _, _, rich, _) = element
+                    else { return nil }
+                    return (to.x - from.x, rich != nil)
+                }
+            }
+        }
+        // Wide: one line of music. Narrow: the tempo line would go on over a line break.
+        for width in [900.0, 260.0] {
+            let abcjs = lines(.abcjs, width: width)
+            #expect(abcjs.count == 1)
+            #expect(abcjs.first?.length == 0)
+            #expect(abcjs.first?.hasText == true)
+        }
+        #expect(try #require(lines(.museScore, width: 900).first).length > 50)
+        #expect(lines(.museScore, width: 260).count > 1)
     }
 
     // MARK: - Lyrics at the brace
@@ -245,7 +304,18 @@ struct EngraverStyleLayoutTests {
 
     @Test("a long first word moves only as far as the next word leaves room")
     func longWordKeepsOffTheNext() throws {
-        let score = try Self.score("lyrics-at-the-brace")
+        // Set large, the word has more to move than the next one leaves it.
+        let large = TextProperties(face: "Edwin", size: 12, style: [.bold])
+        var score = try Self.score("lyrics-at-the-brace")
+        Self.editStaff(of: &score) { staff in
+            for m in staff.measures.indices {
+                for e in staff.measures[m].voices[0].elements.indices {
+                    guard case var .chord(chord) = staff.measures[m].voices[0].elements[e] else { continue }
+                    for l in chord.lyrics.indices { chord.lyrics[l].properties = large }
+                    staff.measures[m].voices[0].elements.updateValue(at: e) { $0 = .chord(chord) }
+                }
+            }
+        }
         let abcjs = try Self.longWord(score, .abcjs), museScore = try Self.longWord(score, .museScore)
         #expect(abs(abcjs.room - Self.sp * 0.6) < 0.001)
         #expect(abcjs.left > museScore.left + Self.sp)
@@ -269,6 +339,8 @@ struct EngraverStyleLayoutTests {
     @Test("a held syllable's line starts after the syllable where it was moved to")
     func melismaFollowsMovedSyllable() throws {
         // "strengthened" is held over the next two notes.
+        // Set large, the word has more to move than the next one leaves it.
+        let large = TextProperties(face: "Edwin", size: 12, style: [.bold])
         var score = try Self.score("lyrics-at-the-brace")
         let ticks = score.division * 3 / 2
         Self.editStaff(of: &score) { staff in

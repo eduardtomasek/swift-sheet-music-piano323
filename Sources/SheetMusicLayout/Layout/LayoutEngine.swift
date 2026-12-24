@@ -74,7 +74,8 @@ public enum LayoutEngine {
         // downstream pass (placement, glyph emission, caching) sees the
         // same engraved set MuseScore would draw. USER accidentals and
         // any note whose spelling can't be derived are left untouched.
-        let score = score.suppressingRedundantAccidentals()
+        var score = score.suppressingRedundantAccidentals()
+        if options.engraver == .abcjs { score = settingAbcjsText(in: score) }
         // The scale every pass below reads, the system cache key (`cacheKey`) included, is the sanitized one: a NaN
         // from a host that does not clamp never equals itself, so left in the key it would miss the cache forever.
         var options = options

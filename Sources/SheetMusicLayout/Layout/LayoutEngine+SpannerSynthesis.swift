@@ -128,7 +128,8 @@ extension LayoutEngine {
                   startLocal < untranslated.count,
                   endLocal < untranslated.count
             else { continue }
-
+            let isPlainWords = isAbcjsWords(kind, metrics: metrics)
+            if isPlainWords, clip.continuesLeft { continue }
             let edges = if case .trill = kind {
                 trillEdges(
                     anchor: anchor, clip: clip, untranslated: untranslated,
@@ -156,7 +157,7 @@ extension LayoutEngine {
                     fromOrigin: CGPoint(
                         x: edges.from - localOrigin, y: y,
                     ),
-                    toOrigin: CGPoint(x: edges.to - localOrigin, y: y),
+                    toOrigin: CGPoint(x: (isPlainWords ? edges.from : edges.to) - localOrigin, y: y),
                     continuesLeft: clip.continuesLeft,
                     continuesRight: clip.continuesRight,
                     text: layoutLabel(anchor: anchor),

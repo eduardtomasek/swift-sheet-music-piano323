@@ -88,7 +88,10 @@ extension LayoutRichText {
         let pointScale = metrics.sp / TextRoleStyle.referenceSpatiumInPoints
         return LayoutRichText(
             RichText(xmlText: xmlText),
-            baseFont: TextInkGeometry.font(for: .tempo, metrics: metrics),
+            baseFont: TextInkGeometry.font(
+                for: .tempo, overrides: metrics.engraver == .abcjs ? LayoutEngine.abcjsWords : TextProperties(),
+                metrics: metrics,
+            ),
             pointScale: pointScale,
             symbolPointSize: 12 * pointScale,
         )
