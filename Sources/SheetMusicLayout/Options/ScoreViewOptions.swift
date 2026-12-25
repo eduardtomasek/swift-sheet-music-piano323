@@ -71,6 +71,8 @@ public enum EngraverStyle: Sendable, Equatable {
     /// - no syllable reaches over the brace, and no hyphen sticks to a system's first one
     /// - a rehearsal mark stands over its measure's first note
     /// - a rest moves clear of the other voices' notes
+    /// - a bar line runs through all staves of one part
+    /// - repeat endings stand above the chord symbols, in one row per system
     case abcjs
 }
 

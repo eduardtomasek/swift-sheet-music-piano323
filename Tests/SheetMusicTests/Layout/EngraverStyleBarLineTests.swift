@@ -12,18 +12,51 @@ struct EngraverStyleBarLineTests {
 
     private static let sp: CGFloat = 8
 
-    private static func system(_ engraver: EngraverStyle) throws -> LayoutSystem {
+    /// The example's lines, with `replacing` applied to its MusicXML first.
+    private static func systems(
+        _ engraver: EngraverStyle, width: CGFloat = 700, replacing: [(String, String)] = [],
+    ) throws -> [LayoutSystem] {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("../../../docs/fork/examples/bar-lines-and-endings.musicxml").standardized
-        let systems = try LayoutEngine.layout(
-            score: MusicXMLParser.parse(Data(contentsOf: url)),
+        var xml = try String(contentsOf: url, encoding: .utf8)
+        for (old, new) in replacing {
+            try #require(xml.contains(old))
+            xml = xml.replacingOccurrences(of: old, with: new)
+        }
+        return try LayoutEngine.layout(
+            score: MusicXMLParser.parse(Data(xml.utf8)),
             options: ScoreViewOptions(
                 staffSize: sp * 4, includeTitleFrame: false, measureNumbers: .hidden, engraver: engraver,
             ),
-            availableWidth: 700,
+            availableWidth: width,
         ).systems
+    }
+
+    private static func system(_ engraver: EngraverStyle) throws -> LayoutSystem {
+        let systems = try systems(engraver)
         try #require(systems.count == 1)
         return systems[0]
+    }
+
+    /// The ink of a line's repeat endings.
+    private static func endings(_ system: LayoutSystem) -> [CGRect] {
+        system.spanners.compactMap { element in
+            guard case let .spannerSegment(.volta, from, to, left, right, _, _, label, _) = element
+            else { return nil }
+            return SpannerGeometry.voltaInk(
+                from: from, to: to, continuesLeft: left, continuesRight: right, label: label, sp: sp,
+            )
+        }
+    }
+
+    /// The boxes of a line's chord symbols or tempo marks.
+    private static func boxes(_ kind: ShapeItemKind, _ system: LayoutSystem) -> [CGRect] {
+        let metrics = StaffMetrics(staffSize: sp * 4)
+        return system.measures.flatMap { measure in
+            measure.elements.filter { LayoutElementShape.kind(of: $0) == kind }.compactMap {
+                LayoutElementShape.shape(for: $0, id: 0, xOffset: measure.origin.x, metrics: metrics)?.bbox
+            }
+        }
     }
 
     /// The upright strokes between staves, in system coordinates.
@@ -62,26 +95,50 @@ struct EngraverStyleBarLineTests {
         #expect(try Self.joins(Self.system(.museScore)).isEmpty)
     }
 
+    @Test("both strokes of a double bar line run through the piano")
+    func doubleBarLineJoins() throws {
+        let system = try #require(try Self.systems(.abcjs, replacing: [("light-heavy", "light-light")]).first)
+        #expect(Self.joins(system).suffix(2).map(\.width) == Array(repeating: Self.sp * 0.15, count: 2))
+    }
+
     @Test("a repeat ending stands over the chord symbols, all endings in one row")
     func endingsOverChordSymbols() throws {
-        func measured(_ engraver: EngraverStyle) throws -> (endings: [CGFloat], gap: CGFloat) {
+        func measured(_ engraver: EngraverStyle) throws -> (bottoms: [CGFloat], gap: CGFloat) {
             let system = try Self.system(engraver)
-            let endings = system.spanners.compactMap { element -> CGFloat? in
-                guard case let .spannerSegment(.volta, from, to, left, right, _, _, label, _) = element
-                else { return nil }
-                return SpannerGeometry.voltaInk(
-                    from: from, to: to, continuesLeft: left, continuesRight: right, label: label, sp: Self.sp,
-                ).maxY
-            }
-            let metrics = StaffMetrics(staffSize: Self.sp * 4)
-            let symbols = system.measures.flatMap(\.elements).filter { if case .harmony = $0 { true } else { false } }
-                .compactMap { LayoutElementShape.shape(for: $0, id: 0, xOffset: 0, metrics: metrics)?.bbox?.minY }
-            return try (endings, #require(symbols.min()) - #require(endings.max()))
+            let bottoms = Self.endings(system).map(\.maxY)
+            return try (bottoms, #require(Self.boxes(.harmony, system).map(\.minY).min()) - #require(bottoms.max()))
         }
         let abcjs = try measured(.abcjs)
-        #expect(abcjs.endings.count == 2)
-        #expect(Set(abcjs.endings.map { ($0 * 100).rounded() }).count == 1)
+        #expect(abcjs.bottoms.count == 2)
+        #expect(Set(abcjs.bottoms.map { ($0 * 100).rounded() }).count == 1)
         #expect(abcjs.gap > 0)
         #expect(try measured(.museScore).gap < 0)
+    }
+
+    @Test("an ending over a line break stands over the chord symbols of both lines")
+    func endingOverLineBreak() throws {
+        let systems = try Self.systems(.abcjs, width: 340, replacing: [
+            (#"<ending number="1" type="stop"/>"#, ""), (#"<ending number="2" type="start"/>"#, ""),
+            (#"<ending number="2" type="stop"/>"#, #"<ending number="1" type="stop"/>"#),
+        ])
+        let lines = systems.filter { !Self.endings($0).isEmpty }
+        #expect(lines.count == 2)
+        for line in lines {
+            let bottom = try #require(Self.endings(line).map(\.maxY).max())
+            #expect(try bottom < #require(Self.boxes(.harmony, line).map(\.minY).min()))
+        }
+    }
+
+    @Test("a tempo mark at an ending's first note stays clear of its bracket")
+    func tempoClearOfEnding() throws {
+        let tempo = #"<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit>"#
+            + #"<per-minute>60</per-minute></metronome></direction-type></direction>"#
+        let start = #"<barline location="left"><ending number="1" type="start"/></barline>"#
+        let system = try #require(try Self.systems(.abcjs, replacing: [(start, start + tempo)]).first)
+        let marks = Self.boxes(.tempo, system)
+        #expect(marks.count == 2)
+        for ending in Self.endings(system) {
+            #expect(marks.allSatisfy { !$0.intersects(ending) })
+        }
     }
 }
