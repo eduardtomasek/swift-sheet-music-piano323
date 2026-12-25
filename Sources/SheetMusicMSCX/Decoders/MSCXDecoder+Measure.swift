@@ -227,7 +227,7 @@ extension Measure {
             }
             let voiceIndex: Int = {
                 if let trackText = child.first("track")?.text,
-                   let track = Int(trackText)
+                   let track = Int(trackText), track >= 0
                 {
                     return track % 4
                 }

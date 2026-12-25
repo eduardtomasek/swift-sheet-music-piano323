@@ -212,11 +212,11 @@ examples, so the pictures and the tests describe the same thing.
 
 *Always on · commit `9827de8c`*
 
-**What.** A MusicXML or MuseScore file with an impossible number (`<alter>1e30</alter>`, a time signature over 0), with elements nested over 200 deep or with tuplets nested over four deep is refused with an error. Loudness, pan and verse numbers out of range are corrected or dropped instead, and the rest of the file is read.
+**What.** A MusicXML or MuseScore file with an impossible number the music depends on (`<alter>1e30</alter>`, a time signature over 0), with elements nested over 200 deep or with tuplets nested over four deep is refused with an error. An impossible number elsewhere (loudness, a chord symbol, a fret diagram) is corrected or dropped and the rest of the file is read; for MuseScore files it is also reported as a diagnostic.
 
 **Why.** Such numbers overflowed an `Int` and deep nesting overflowed the stack. Swift ends the whole process then, and an app cannot catch it. The app opens files from users.
 
-**How.** `XMLNumberLimits` checks the parsed tree once, before decoding. Its ranges are in `MusicXMLNumberLimits` and `MSCXNumberLimits`. Covered by `DamagedFileTests`.
+**How.** `XMLNumberLimits` goes through the parsed tree once, before decoding. Its ranges are in `MusicXMLNumberLimits` and `MSCXNumberLimits`. `Fraction` keeps both its parts within 2^30, so adding and comparing durations cannot overflow. Covered by `DamagedFileTests`. This handles every crash found by putting extreme values into the test files, which does not prove there is no other.
 
 ### Tests only: the audio memory test no longer fails at random
 

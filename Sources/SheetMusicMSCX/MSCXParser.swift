@@ -21,11 +21,18 @@ public enum MSCXParser {
     static func parse(
         _ data: Data, styleFileData: Data?,
     ) throws -> Score {
-        let root = try XMLTreeParser.parse(
+        let parsed = try XMLTreeParser.parse(
             data,
             preservingMixedContentIn: ["text"],
         )
-        try XMLNumberLimits.mscx.check(root)
+        let (root, dropped) = try XMLNumberLimits.mscx.apply(to: parsed)
+        for location in dropped {
+            mscxDecoderWarn(
+                code: XMLNumberLimits.mscx.code,
+                message: "number out of range in \(location) dropped",
+                location: location,
+            )
+        }
         var score = try Score.decode(
             root, styleFileStyle: styleFileStyle(styleFileData),
         )

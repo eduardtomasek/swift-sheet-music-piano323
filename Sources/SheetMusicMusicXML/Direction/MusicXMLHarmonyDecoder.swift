@@ -20,7 +20,9 @@ enum MusicXMLHarmonyDecoder {
         guard let step = node?.first("\(prefix)-step")?.text, let natural = PitchDecoder.naturalTpc(step) else {
             return nil
         }
-        return natural + (node?.first("\(prefix)-alter").flatMap { Double($0.text) }.map { Int($0) } ?? 0) * 7
+        let alter = node?.first("\(prefix)-alter").flatMap { Double($0.text) } ?? 0
+        guard (-3 ... 3).contains(alter) else { return nil }
+        return natural + Int(alter) * 7
     }
 
     /// A `<degree>` as a suffix: "add9", "b5", "no3".

@@ -334,9 +334,10 @@ enum MusicXMLNoteDecoder {
     private static func decodeLyrics(_ node: XMLTreeNode) -> [Lyric] {
         var map: [Int: Lyric] = [:]
         for lyricNode in node.all("lyric") {
-            // A verse below 1 is read as the first, one past any real song is dropped with its text.
-            let verse = max(Int(lyricNode.attributes["number"] ?? "1") ?? 1, 1)
-            guard verse <= 100 else { continue }
+            var verse = Int(lyricNode.attributes["number"] ?? "1") ?? 1
+            // A verse below 1 takes the next free row, one past any real song is dropped with its text.
+            if verse < 1 { verse = (map.keys.max() ?? -1) + 2 }
+            guard verse <= XMLNumberLimits.maxVerse else { continue }
             let text = lyricNode.first("text")?.text ?? ""
             let syllabic = (lyricNode.first("syllabic")?.text)
                 .flatMap(Syllabic.init(mscxValue:)) ?? .single

@@ -2,16 +2,32 @@ import SheetMusicFoundation
 
 /// A rational number used for note durations and time positions.
 /// C++: `mu::engraving::Fraction`
+///
+/// Both parts stay within ±2^30, so that comparing or adding two fractions cannot overflow an `Int`. No real music
+/// gets near the limit. A damaged file does, and there the closest fraction within it stands in.
 public struct Fraction: Hashable, Sendable {
     public let numerator: Int
     public let denominator: Int
 
     public init(numerator: Int, denominator: Int) {
         precondition(denominator > 0, "Fraction denominator must be positive")
-        let g = Self.gcd(abs(numerator), denominator)
-        self.numerator = numerator / g
-        self.denominator = denominator / g
+        let g = Self.gcd(numerator.magnitude, denominator.magnitude)
+        // `g` is at most `denominator`, so it fits an `Int`.
+        let n = numerator / Int(g)
+        let d = denominator / Int(g)
+        guard n.magnitude > Self.limit || d > Self.limit else {
+            self.numerator = n
+            self.denominator = d
+            return
+        }
+        let value = Double(n) / Double(d)
+        let limit = Double(Self.limit)
+        let scale = max(min((limit / abs(value)).rounded(.down), 1_048_576), 1)
+        self.numerator = Int(min(max((value * scale).rounded(), -limit), limit))
+        self.denominator = Int(scale)
     }
+
+    private static let limit = 1 << 30
 
     /// Decode from a `"N/D"` string (the mscx `<duration>` form). Returns nil if malformed.
     public init?(mscxString: String) {
@@ -57,7 +73,7 @@ public struct Fraction: Hashable, Sendable {
         lhs = lhs - rhs
     }
 
-    private static func gcd(_ a: Int, _ b: Int) -> Int {
+    private static func gcd(_ a: UInt, _ b: UInt) -> UInt {
         var (a, b) = (a, b)
         while b != 0 {
             (a, b) = (b, a % b)

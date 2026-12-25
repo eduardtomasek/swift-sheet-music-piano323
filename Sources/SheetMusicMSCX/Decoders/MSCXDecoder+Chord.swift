@@ -298,7 +298,7 @@ extension Chord {
                 preservedTextMarkup: textNode.flatMap(StaffText.preservedTextMarkup(of:)),
             )
             lyric.elementProperties = ElementProperties(decodingMSCXChildrenOf: lyricsNode)
-            if verse <= 100 { lyricsMap[verse] = lyric } // Gaps are padded: a damaged number would fill the memory.
+            lyricsMap[verse] = lyric
         }
         let maxVerse = lyricsMap.keys.max() ?? -1
         guard maxVerse >= 0 else { return [] }

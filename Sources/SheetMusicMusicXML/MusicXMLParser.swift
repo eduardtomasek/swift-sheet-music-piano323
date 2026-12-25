@@ -14,8 +14,9 @@ public enum MusicXMLParser {
     /// `<words>` and `<rehearsal>` keep their mixed content: the tree trims `text` once an element closes, but
     /// MuseScore keeps a text's trailing space (`testTempoTextSpace1_ref.mscx`), so the words are read from it.
     package static func parse(_ data: Data, options: MusicXMLImportOptions) throws -> Score {
-        let root = try XMLTreeParser.parse(data, preservingMixedContentIn: mixedContentElements)
-        try XMLNumberLimits.musicXML.check(root)
+        let parsed = try XMLTreeParser.parse(data, preservingMixedContentIn: mixedContentElements)
+        // MusicXML has no diagnostics to report the dropped numbers through.
+        let root = try XMLNumberLimits.musicXML.apply(to: parsed).root
         return try Score.decodeMusicXML(root, options: options)
     }
 
