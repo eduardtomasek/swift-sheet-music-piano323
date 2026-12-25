@@ -4,7 +4,7 @@
 > [jiyimeta/swift-sheet-music](https://github.com/jiyimeta/swift-sheet-music).
 > This fork starts from the original's version **4.55.0**
 > (commit `ca49812405772d6cbd4d4a830f29a0fe185a42ab`, 2026-12-19) and adds the
-> 11 changes described below. It is not affiliated with or endorsed by the
+> 14 changes described below. It is not affiliated with or endorsed by the
 > original author. If you do not need these changes, use the original.
 
 swift-sheet-music reads MuseScore and MusicXML files, lays the music out, draws it
@@ -39,8 +39,9 @@ No abcjs code is included. The changes reproduce how its output looks.
 | 11 | [Rests move clear of the other voice](#11-rests-move-clear-of-the-other-voice) | `.abcjs` |
 | 12 | [Chord symbols from MusicXML](#12-chord-symbols-from-musicxml) | **always** |
 | 13 | [Text like on the website](#13-text-like-on-the-website) | `.abcjs` |
+| 14 | [Damaged files no longer end the process](#14-damaged-files-no-longer-end-the-process) | **always** |
 
-With default options only changes 3, 4 and 12 have any effect. To turn on the rest:
+With default options only changes 3, 4, 12 and 14 have any effect. To turn on the rest:
 
 ```swift
 let options = ScoreViewOptions(measureNumbers: .hidden, engraver: .abcjs)
@@ -206,6 +207,16 @@ examples, so the pictures and the tests describe the same thing.
 **How.** `settingAbcjsText` fills in the font before the layout starts, only where the score does not set its own. A gradual tempo change keeps its label and loses its line. Covered by `EngraverStyleLayoutTests`.
 
 ![A line of music, before with bold serif text and a dashed line after rit., after with lighter text and no line](docs/fork/images/text-like-the-website.png)
+
+### 14. Damaged files no longer end the process
+
+*Always on · commit `9827de8c`*
+
+**What.** A MusicXML or MuseScore file with an impossible number (`<alter>1e30</alter>`, a time signature over 0), with elements nested over 200 deep or with tuplets nested over four deep is refused with an error. Loudness, pan and verse numbers out of range are corrected or dropped instead, and the rest of the file is read.
+
+**Why.** Such numbers overflowed an `Int` and deep nesting overflowed the stack. Swift ends the whole process then, and an app cannot catch it. The app opens files from users.
+
+**How.** `XMLNumberLimits` checks the parsed tree once, before decoding. Its ranges are in `MusicXMLNumberLimits` and `MSCXNumberLimits`. Covered by `DamagedFileTests`.
 
 ### Tests only: the audio memory test no longer fails at random
 
