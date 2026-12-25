@@ -69,7 +69,7 @@ enum MusicXMLFormattedWords {
 
     /// `String::toXmlEscaped`: `&`, `<`, `>`, `"` as entities; `\r` dropped (MuseScore's `\r\n` → `\n`), and every
     /// other control character below U+0020 but tab and newline dropped. Walked by scalar: `"\r\n"` is one Character.
-    private static func escaped(_ text: String) -> String {
+    static func escaped(_ text: String) -> String {
         var result = ""
         for scalar in text.unicodeScalars {
             switch scalar {

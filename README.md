@@ -40,8 +40,9 @@ No abcjs code is included. The changes reproduce how its output looks.
 | 12 | [Chord symbols from MusicXML](#12-chord-symbols-from-musicxml) | **always** |
 | 13 | [Text like on the website](#13-text-like-on-the-website) | `.abcjs` |
 | 14 | [Damaged files no longer end the process](#14-damaged-files-no-longer-end-the-process) | **always** |
+| 15 | [Repeat endings from MusicXML](#15-repeat-endings-from-musicxml) | **always** |
 
-With default options only changes 3, 4, 12 and 14 have any effect. To turn on the rest:
+With default options only changes 3, 4, 12, 14 and 15 have any effect. To turn on the rest:
 
 ```swift
 let options = ScoreViewOptions(measureNumbers: .hidden, engraver: .abcjs)
@@ -217,6 +218,16 @@ examples, so the pictures and the tests describe the same thing.
 **Why.** Such numbers overflowed an `Int` and deep nesting overflowed the stack. Swift ends the whole process then, and an app cannot catch it. The app opens files from users.
 
 **How.** `XMLNumberLimits` goes through the parsed tree once, before decoding. Its ranges are in `MusicXMLNumberLimits` and `MSCXNumberLimits`. `Fraction` keeps both its parts within 2^30, so adding and comparing durations cannot overflow. Covered by `DamagedFileTests`. This handles every crash found by putting extreme values into the test files, which does not prove there is no other.
+
+### 15. Repeat endings from MusicXML
+
+*Always on*
+
+**What.** The MusicXML import now reads `<ending>`: the brackets over a first and a second ending, with their numbers or their own text.
+
+**Why.** The original can draw them, but its MusicXML import skipped them. Without them the page does not show that the end is different the second time.
+
+**How.** `MusicXMLVoltas` takes the endings from the first part that has any and puts them on the first staff, where a MuseScore file keeps them. An ending without a stop closes before the next one, or after its first bar when there is none. Covered by `MusicXMLVoltaTests`.
 
 ### Tests only: the audio memory test no longer fails at random
 
