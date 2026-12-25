@@ -41,6 +41,7 @@ No abcjs code is included. The changes reproduce how its output looks.
 | 13 | [Text like on the website](#13-text-like-on-the-website) | `.abcjs` |
 | 14 | [Damaged files no longer end the process](#14-damaged-files-no-longer-end-the-process) | **always** |
 | 15 | [Repeat endings from MusicXML](#15-repeat-endings-from-musicxml) | **always** |
+| 16 | [Bar lines through both hands, endings over chord symbols](#16-bar-lines-through-both-hands-endings-over-chord-symbols) | `.abcjs` |
 
 With default options only changes 3, 4, 12, 14 and 15 have any effect. To turn on the rest:
 
@@ -52,7 +53,7 @@ Each change is one commit. In the pictures, *Before* is drawn by the commit just
 before the change and *After* by the change itself, both with the same options
 (`engraver: .abcjs`), so a picture shows that change and nothing else. Only the
 picture of change 2 compares two settings instead. The music is in
-[docs/fork/examples](docs/fork/examples). The tests of changes 5, 6, 7, 9, 11 and 13 read the same
+[docs/fork/examples](docs/fork/examples). The tests of changes 5, 6, 7, 9, 11, 13 and 16 read the same
 examples, so the pictures and the tests describe the same thing.
 
 ## The changes
@@ -228,6 +229,16 @@ examples, so the pictures and the tests describe the same thing.
 **Why.** The original can draw them, but its MusicXML import skipped them. Without them the page does not show that the end is different the second time.
 
 **How.** `MusicXMLVoltas` takes the endings from the first part that has any and puts them on the first staff, where a MuseScore file keeps them. An ending without a stop closes before the next one, or after its first bar when there is none. Covered by `MusicXMLVoltaTests`.
+
+### 16. Bar lines through both hands, endings over chord symbols
+
+*Only with `engraver: .abcjs`*
+
+**What.** A bar line, repeat signs and the final bar included, runs through all staves of one instrument. The brackets over a first and a second ending stand above the chord symbols, in one row.
+
+**Why.** The original draws every staff's bar lines on their own, so the two staves of a piano look like two instruments. It places the brackets after everything else and without looking at what is there, so they were drawn across the chord symbols.
+
+**How.** `barLineJoins` adds plain strokes between neighboring staves of a part where both have the same bar line. Endings are placed together with the other lines, after the chord symbols. The renderers are not changed. Covered by `EngraverStyleBarLineTests`.
 
 ### Tests only: the audio memory test no longer fails at random
 

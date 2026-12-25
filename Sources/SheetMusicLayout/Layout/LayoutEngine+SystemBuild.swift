@@ -1024,6 +1024,11 @@ extension LayoutEngine {
         var layoutMeasures: [LayoutMeasure] = []
         var staffLineGaps: [Range<CGFloat>] = []
         var xCursor: CGFloat = partLabelWidth
+        let barLineEnds = shownIndices.map { index in
+            let span = staffGeometries[index].barLineSpanY(sp: metrics.sp)
+            let top = staffOrigins[index].y
+            return (part: addresses[index].partIndex, top: top + span.top, bottom: top + span.bottom)
+        }
         for um in untranslated {
             xCursor += um.leadingGap
             if let gap = staffLineGap(
@@ -1130,6 +1135,7 @@ extension LayoutEngine {
                         role: .trailing,
                     ))
                 }
+                elements += barLineJoins(in: elements, staves: barLineEnds, metrics: metrics)
                 let sourceMeasure = um.staff0Measure
                 layoutMeasures.append(LayoutMeasure(
                     measureIndex: um.measureIdx,
@@ -1248,6 +1254,7 @@ extension LayoutEngine {
                     })
                 }
             }
+            aggregated += barLineJoins(in: aggregated, staves: barLineEnds, metrics: metrics)
             // Surface the source measure's break flags so the
             // pagination phase (page break → close page) and the
             // on-screen indicator overlay (icons at the measure's

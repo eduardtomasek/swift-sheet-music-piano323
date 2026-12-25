@@ -233,8 +233,8 @@ extension LayoutEngine {
             // instead, so `SkylineAutoplacePass` can place them and
             // everything later in the category order can clear them.
             // What is left here is the set with no skyline shape
-            // (slur, vibrato) plus voltas.
-            if isPassPlacedSpanner(kind: kind) { continue }
+            // (slur, vibrato) plus, in MuseScore's style, voltas.
+            if isPassPlacedSpanner(kind: kind, metrics: metrics) { continue }
             let label = layoutLabel(anchor: anchor)
 
             if startSys == endSys {

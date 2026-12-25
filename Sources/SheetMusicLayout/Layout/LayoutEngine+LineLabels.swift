@@ -10,13 +10,17 @@ extension LayoutEngine {
     static func lineLabelRuns(
         kind: LayoutElement.SpannerKind, anchor: SpannerAnchor, clip: SystemClip, metrics: StaffMetrics,
     ) -> LayoutRichText? {
-        labelRuns(kind: kind, anchor: anchor, continuesLeft: clip.continuesLeft, metrics: metrics)
+        if case .volta = kind {
+            return attachedLabelRuns(kind: kind, anchor: anchor, continuesLeft: clip.continuesLeft, metrics: metrics)
+        }
+        return labelRuns(kind: kind, anchor: anchor, continuesLeft: clip.continuesLeft, metrics: metrics)
     }
 
-    /// The label a segment laid out by `attachSpanners` (the post-pass: voltas and the kinds with no skyline shape)
-    /// carries. Only a volta draws typeset text there: its authored `<beginText>` (MuseScore's volta label IS its begin
-    /// text, `dom/volta.cpp:139-151`) or, with none, the synthesized endings label folino-made voltas rely on. An
-    /// authored empty text yields an empty block, so a renderer draws nothing rather than the synthesized label.
+    /// The label of a volta, and of a segment laid out by `attachSpanners` (the post-pass: voltas in MuseScore's style
+    /// and the kinds with no skyline shape). Only a volta draws typeset text there: its authored `<beginText>`
+    /// (MuseScore's volta label IS its begin text, `dom/volta.cpp:139-151`) or, with none, the synthesized endings
+    /// label folino-made voltas rely on. An authored empty text yields an empty block, so a renderer draws nothing
+    /// rather than the synthesized label.
     static func attachedLabelRuns(
         kind: LayoutElement.SpannerKind, anchor: SpannerAnchor, continuesLeft: Bool, metrics: StaffMetrics,
     ) -> LayoutRichText? {

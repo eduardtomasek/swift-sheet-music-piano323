@@ -147,6 +147,19 @@ public enum BarLineGeometry {
         bar.x + rightExtent(subtype: bar.subtype, sp: sp)
     }
 
+    /// The vertical strokes of a barline, as offsets from its `origin.x` and widths. Repeat dots are not among them.
+    static func strokes(subtype: String?, sp: CGFloat) -> [(dx: CGFloat, width: CGFloat)] {
+        let thin = sp * thinThicknessSp
+        let thick = sp * thickThicknessSp
+        return switch subtype {
+        case "double": [(-sp * doubleStrokeDxSp, thin), (sp * doubleStrokeDxSp, thin)]
+        case "end", "final": [(0, thin), (sp * endThickStrokeDxSp, thick)]
+        case "start-repeat": [(0, thick), (sp * repeatSecondStrokeDxSp, thin)]
+        case "end-repeat": [(0, thin), (sp * repeatSecondStrokeDxSp, thick)]
+        default: [(0, thin)]
+        }
+    }
+
     /// Distance from the barline `origin.x` to the right edge of the
     /// rightmost stroke this subtype paints. Used by the staff
     /// renderer to clip the five-line staff so it terminates flush

@@ -52,14 +52,14 @@ extension LayoutEngine {
     /// to the staff skyline (`systemlayout.cpp:1902`) — trills included, which MuseScore places first of all
     /// (`systemlayout.cpp:1261`). Slurs and vibrato map to no `ShapeItemKind` at all, and voltas are top-staff /
     /// system-scoped — all three keep the post-pass.
-    static func isPassPlacedSpanner(
-        kind: LayoutElement.SpannerKind,
-    ) -> Bool {
+    /// In abcjs's style voltas are placed here too: its chord symbols stand in the row a volta would take.
+    static func isPassPlacedSpanner(kind: LayoutElement.SpannerKind, metrics: StaffMetrics) -> Bool {
         switch kind {
         case .hairpinOpen, .hairpinClose, .hairpinLine,
              .pedal, .ottava, .textLine, .palmMute, .letRing, .gradualTempoChange, .chordTextLine, .trill:
             true
-        case .slur, .vibrato, .volta:
+        case .volta: metrics.engraver == .abcjs
+        case .slur, .vibrato:
             false
         }
     }
@@ -118,7 +118,7 @@ extension LayoutEngine {
             let kind = layoutKind(
                 anchor: anchor, ottavaNumbersOnly: ottavaNumbersOnly,
             )
-            guard isPassPlacedSpanner(kind: kind),
+            guard isPassPlacedSpanner(kind: kind, metrics: metrics),
                   anchor.startStaff >= 0, anchor.startStaff < staffCount,
                   let clip = clipToSystem(
                       anchor: anchor, measureRange: measureRange,
