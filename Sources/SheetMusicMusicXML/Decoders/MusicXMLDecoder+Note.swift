@@ -180,8 +180,9 @@ enum MusicXMLNoteDecoder {
         guard let raw = node.attributes["dynamics"], let percent = Double(raw) else {
             return 0
         }
-        let velocity = Int((percent * 0.9).rounded())
-        return velocity > 0 ? velocity : 0
+        let velocity = (percent * 0.9).rounded()
+        // Out of any sensible range, NaN included, counts as unparsable.
+        return (1 ... 1000).contains(velocity) ? Int(velocity) : 0
     }
 
     private static func missingUsableDuration() -> SheetMusicError {
@@ -333,7 +334,9 @@ enum MusicXMLNoteDecoder {
     private static func decodeLyrics(_ node: XMLTreeNode) -> [Lyric] {
         var map: [Int: Lyric] = [:]
         for lyricNode in node.all("lyric") {
-            let verse = Int(lyricNode.attributes["number"] ?? "1") ?? 1
+            // A verse below 1 is read as the first, one past any real song is dropped with its text.
+            let verse = max(Int(lyricNode.attributes["number"] ?? "1") ?? 1, 1)
+            guard verse <= 100 else { continue }
             let text = lyricNode.first("text")?.text ?? ""
             let syllabic = (lyricNode.first("syllabic")?.text)
                 .flatMap(Syllabic.init(mscxValue:)) ?? .single

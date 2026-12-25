@@ -61,7 +61,7 @@ struct MusicXMLTupletNote {
     private static func writtenValue(
         _ node: XMLTreeNode, divisions: DivisionsContext, normalNotes: Int, actualNotes: Int,
     ) -> (written: Fraction, unit: Fraction)? {
-        let dots = node.all("dot").count
+        let dots = MusicXMLDuration.dotCount(node)
         if let base = node.first("type").flatMap({ NoteDuration(mscxName: $0.text) }) {
             let unit = scaled(base.asFraction, by: 1, over: 1 << dots)
             return (base.dotted(dots).asFraction, unit)

@@ -20,6 +20,10 @@ import SheetMusicFoundation
 ///   the element closes.
 /// - Comments, processing instructions and the DOCTYPE are skipped silently.
 public enum XMLTreeParser {
+    /// Parsing is iterative, but freeing a tree is not: a deep enough one overflows the stack of a background thread.
+    /// MuseScore and MusicXML files nest about 15 elements.
+    private static let maxDepth = 200
+
     /// Parse the given XML bytes into a single root `XMLTreeNode`.
     public static func parse(
         _ data: Data,
@@ -150,6 +154,7 @@ public enum XMLTreeParser {
             )
             attach(node, stack: &stack, finished: &finished)
         } else {
+            guard stack.count < maxDepth else { throw scanner.error("elements nested too deeply") }
             stack.append(PartialNode(
                 name: name,
                 attributes: attributes,

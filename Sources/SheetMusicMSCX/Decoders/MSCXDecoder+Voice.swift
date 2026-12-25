@@ -293,6 +293,14 @@ extension Voice {
                 appendVoiceElement(.preserved(PreservedXML(child)), eid: .invalid)
             case "Tuplet":
                 if let notes = tupletNotes(from: child) {
+                    // Each level multiplies the durations inside it. Real music nests two or three.
+                    guard tupletStack.count < 4 else {
+                        throw SheetMusicError.malformedScore(ScoreFault(
+                            code: "mscx.tuplet.nestedTooDeeply",
+                            message: "Tuplets nested too deeply",
+                            location: "Tuplet",
+                        ))
+                    }
                     tupletStack.append(OpenTuplet(
                         normalNotes: notes.normal,
                         actualNotes: notes.actual,

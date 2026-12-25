@@ -147,11 +147,11 @@ extension Part {
         if let text = node.first("midi-channel")?.text, let midiChannel = Int(text) {
             channel.midiChannel = max(0, midiChannel - 1)
         }
-        if let text = node.first("volume")?.text, let percent = Double(text) {
-            channel.volume = min(127, max(0, Int((percent / 100.0 * 127.0).rounded())))
+        if let text = node.first("volume")?.text, let percent = Double(text), !percent.isNaN {
+            channel.volume = Int(min(127, max(0, (percent / 100.0 * 127.0).rounded())))
         }
-        if let text = node.first("pan")?.text, let degrees = Double(text) {
-            channel.pan = min(127, max(0, Int(((degrees + 90.0) / 180.0 * 127.0).rounded())))
+        if let text = node.first("pan")?.text, let degrees = Double(text), !degrees.isNaN {
+            channel.pan = Int(min(127, max(0, ((degrees + 90.0) / 180.0 * 127.0).rounded())))
         }
         return channel
     }

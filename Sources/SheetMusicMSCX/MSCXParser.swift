@@ -25,6 +25,7 @@ public enum MSCXParser {
             data,
             preservingMixedContentIn: ["text"],
         )
+        try XMLNumberLimits.mscx.check(root)
         var score = try Score.decode(
             root, styleFileStyle: styleFileStyle(styleFileData),
         )

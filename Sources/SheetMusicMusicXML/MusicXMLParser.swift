@@ -15,6 +15,7 @@ public enum MusicXMLParser {
     /// MuseScore keeps a text's trailing space (`testTempoTextSpace1_ref.mscx`), so the words are read from it.
     package static func parse(_ data: Data, options: MusicXMLImportOptions) throws -> Score {
         let root = try XMLTreeParser.parse(data, preservingMixedContentIn: mixedContentElements)
+        try XMLNumberLimits.musicXML.check(root)
         return try Score.decodeMusicXML(root, options: options)
     }
 

@@ -17,7 +17,7 @@ enum MusicXMLDuration {
     ) -> NoteDuration? {
         let durationInt = note.first("duration").flatMap { Int($0.text) }
         let typeText = note.first("type")?.text
-        let dotCount = note.all("dot").count
+        let dotCount = Self.dotCount(note)
 
         if let typeText,
            let base = NoteDuration(mscxName: typeText)
@@ -46,13 +46,18 @@ enum MusicXMLDuration {
               let specified = note.first("duration").flatMap({ Int($0.text) }), specified > 0,
               let base = note.first("type").flatMap({ NoteDuration(mscxName: $0.text) })
         else { return false }
-        var calculated = base.dotted(note.all("dot").count)
+        var calculated = base.dotted(dotCount(note))
         if let mod = note.first("time-modification") {
             calculated = applyTupletModification(to: calculated, mod: mod)
         }
         let typed = calculated.asFraction
         let given = divisions.fractionOfWhole(specified)
         return typed.numerator * 2 * given.denominator == given.numerator * 3 * typed.denominator
+    }
+
+    /// MuseScore's limit too. More dots than fit in an `Int` would overflow it.
+    static func dotCount(_ note: XMLTreeNode) -> Int {
+        min(note.all("dot").count, 4)
     }
 
     private static func applyTupletModification(
