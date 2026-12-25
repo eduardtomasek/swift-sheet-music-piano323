@@ -116,6 +116,48 @@ struct MusicXMLVoltaTests {
         #expect(Self.begins(late).map(\.spanner.nextMeasuresOffset) == [1])
     }
 
+    @Test("two starts in a bar make one bracket, and one past the first staff's end stops with it")
+    func damaged() throws {
+        let twice = try Self.score([[(Self.start1 + Self.start2, Self.stop2), (Self.start1, Self.stop1)]])
+        #expect(Self.begins(twice).map(\.spanner.voltaEndings) == [[2], [1]])
+        let inside = try Self.score([[(Self.start1 + Self.stop1 + Self.start2, Self.stop2), (Self.start2, Self.stop2)]])
+        #expect(Self.begins(inside).map(\.measure) == [0, 1])
+        let short = try Self.score([[("", ""), ("", "")], [("", ""), (Self.start1, ""), ("", Self.stop1)]])
+        #expect(Self.begins(short).map(\.measure) == [1])
+        #expect(Self.voltas(short).last?.measure == 1)
+    }
+
+    @Test("a triplet in a bar with a bracket keeps its notes")
+    func tuplet() throws {
+        let note = """
+        <note><pitch><step>C</step><octave>5</octave></pitch><duration>2</duration><type>quarter</type>
+        <time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>
+        """
+        let bar = """
+        \(note)<notations><tuplet type="start"/></notations></note>\(note)</note>
+        \(note)<notations><tuplet type="stop"/></notations></note>
+        <note><rest/><duration>6</duration><type>half</type></note>
+        """
+        let xml = """
+        <score-partwise><part-list><score-part id="P1"><part-name>P</part-name></score-part></part-list><part id="P1">
+        <measure number="1"><attributes><divisions>3</divisions></attributes><barline location="left">\(Self.start1)
+        </barline>\(bar)<barline location="right">\(Self.stop1)</barline></measure>
+        <measure number="2"><barline location="left">\(Self.start2)</barline>\(bar)</measure>
+        </part></score-partwise>
+        """
+        let measures = try MusicXMLParser.parse(Data(xml.utf8)).parts[0].staves[0].measures
+        for measure in measures {
+            let voice = try #require(measure.voices.first)
+            let tuplet = try #require(voice.tuplets.first)
+            let first = tuplet.first.index(in: voice.elements)
+            let last = tuplet.last.index(in: voice.elements)
+            #expect(last - first == 2)
+            let members = voice.elements.values[first ... last]
+            #expect(members.allSatisfy { if case let .chord(chord) = $0 { !chord.notes.isEmpty } else { false } })
+        }
+        #expect(measures.count == 2)
+    }
+
     @Test("the endings survive a save as MSCX")
     func mscxRoundTrip() throws {
         let score = try Self.score([[("", ""), (Self.start1, Self.stop1), (Self.start2, Self.stop2)]])
