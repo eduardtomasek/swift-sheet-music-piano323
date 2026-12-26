@@ -11,8 +11,17 @@ extension MidiRenderer {
     /// has its own end; ours does not, so the padding has to go on the sequence a transport is handed.
     ///
     /// A synthesizer plays this sequence, so it carries the choke marker (`render(score:emittingChokes:)`).
-    public static func renderForPlayback(score: Score) throws -> MidiFile {
-        try extendingToNotatedEnd(render(score: score, emittingChokes: true), score: score)
+    ///
+    /// `includingSustainPedal` adds the written pedals as CC64. It is off by default: a transport that does not lift
+    /// the damper on stop would keep the notes ringing.
+    public static func renderForPlayback(score: Score, includingSustainPedal: Bool = false) throws -> MidiFile {
+        try extendingToNotatedEnd(
+            render(
+                score: score, includingSustainPedal: includingSustainPedal, emitsChokes: true,
+                graceTiming: .performance,
+            ),
+            score: score,
+        )
     }
 }
 

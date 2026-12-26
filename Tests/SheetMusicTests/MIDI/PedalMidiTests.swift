@@ -31,6 +31,26 @@ struct PedalMidiTests {
         #expect(try Self.cc64(MidiRenderer.renderForPlayback(score: score)).isEmpty)
     }
 
+    @Test("the playback render sends the pedal on request and changes nothing else")
+    func playbackRenderSendsPedalOnRequest() throws {
+        let score = try MSCXParser.parse(MSCXFixtureLoader.mscxData("pedal-lines"))
+        let plain = try MidiRenderer.renderForPlayback(score: score)
+        let pedalled = try MidiRenderer.renderForPlayback(score: score, includingSustainPedal: true)
+        #expect(Self.cc64(pedalled).contains { $0.value == 127 })
+        // End-of-track is left out: a release on the last barline moves it one tick past the barline.
+        func otherEvents(_ file: MidiFile) -> [[TimedMidiEvent]] {
+            file.tracks.map { track in
+                track.events.filter {
+                    switch $0.event {
+                    case .controlChange(_, 64, _), .endOfTrack: false
+                    default: true
+                    }
+                }
+            }
+        }
+        #expect(otherEvents(pedalled) == otherEvents(plain))
+    }
+
     @Test("a pedal over bars 1-2 sends 127 at its start and 0 at its end, on the part's channel")
     func simplePedal() throws {
         let score = try LineVariantFixtures.score(pedal: "<Pedal/>", bars: 3, from: 0, over: 2)
