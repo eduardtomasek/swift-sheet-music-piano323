@@ -4,7 +4,7 @@
 > [jiyimeta/swift-sheet-music](https://github.com/jiyimeta/swift-sheet-music).
 > This fork starts from the original's version **4.55.0**
 > (commit `ca49812405772d6cbd4d4a830f29a0fe185a42ab`, 2026-12-19) and adds the
-> 14 changes described below. It is not affiliated with or endorsed by the
+> 18 changes described below. It is not affiliated with or endorsed by the
 > original author. If you do not need these changes, use the original.
 
 swift-sheet-music reads MuseScore and MusicXML files, lays the music out, draws it
@@ -42,6 +42,8 @@ No abcjs code is included. The changes reproduce how its output looks.
 | 14 | [Damaged files no longer end the process](#14-damaged-files-no-longer-end-the-process) | **always** |
 | 15 | [Repeat endings from MusicXML](#15-repeat-endings-from-musicxml) | **always** |
 | 16 | [Bar lines through both hands, endings over chord symbols](#16-bar-lines-through-both-hands-endings-over-chord-symbols) | `.abcjs` |
+| 17 | [Pedal in the playback sequence](#17-pedal-in-the-playback-sequence) | off by default |
+| 18 | [Transpositions from MusicXML](#18-transpositions-from-musicxml) | separate function |
 
 With default options only changes 3, 4, 12, 14 and 15 have any effect. To turn on the rest:
 
@@ -239,6 +241,24 @@ examples, so the pictures and the tests describe the same thing.
 **Why.** The original draws every staff's bar lines on their own, so the two staves of a piano look like two instruments. It places the brackets after everything else and without looking at what is there, so they were drawn across the chord symbols.
 
 **How.** `barLineJoins` adds plain strokes between neighboring staves of a part where both have the same bar line. Endings are placed together with the other lines, after the chord symbols. The renderers are not changed. Covered by `EngraverStyleBarLineTests`.
+
+### 17. Pedal in the playback sequence
+
+*Only with `includingSustainPedal: true`*
+
+**What.** `MidiRenderer.renderForPlayback(score:includingSustainPedal:)` can add the written pedals to the sequence, as controller 64.
+
+**Why.** The original builds the pedal events but keeps them internal, because its Android and Windows players may not lift the pedal on stop. Piano 323 plays the sequence itself and can.
+
+**How.** One new parameter with the original behavior as default. Covered by `PedalMidiTests`.
+
+### 18. Transpositions from MusicXML
+
+**What.** `MusicXMLParser.transpositions` says how many semitones above or below its written pitch each instrument sounds, from the first `<transpose>` of the part.
+
+**Why.** The original ignores `<transpose>`, so a clarinet in B flat plays a tone too high.
+
+**How.** A separate function. The score itself keeps the written pitches, because layout and export would shift them if the transposition were stored in it. Covered by `MusicXMLTranspositionTests`.
 
 ### Tests only: the audio memory test no longer fails at random
 
